@@ -57,6 +57,12 @@ startxref
 }
 
 async function main() {
+  // Used by the deploy build: never wipe a database that already has data.
+  if (process.argv.includes("--if-empty") && (await prisma.user.count()) > 0) {
+    console.log("Database already seeded, skipping.");
+    return;
+  }
+
   ensureSamplePdf();
 
   // Clear existing data in dependency order
