@@ -53,7 +53,6 @@ export async function POST(request: Request) {
         username,
         email,
         passwordHash,
-        managedPassword: password,
         givenName,
         familyName,
         affiliation: affiliation || null,

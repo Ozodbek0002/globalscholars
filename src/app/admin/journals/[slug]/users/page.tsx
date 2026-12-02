@@ -25,7 +25,6 @@ export default async function JournalUsersPage({
                 email: true,
                 givenName: true,
                 familyName: true,
-                managedPassword: true,
               },
             },
           },

@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 import fs from "fs";
 import path from "path";
 
@@ -93,15 +94,19 @@ async function main() {
     },
   });
 
-  const adminHash = await bcrypt.hash("admin123", 10);
-  const userHash = await bcrypt.hash("user123", 10);
+  // Never hardcode passwords: the repo is public. Take them from env or generate.
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || randomBytes(12).toString("base64url");
+  const userPassword = process.env.SEED_USER_PASSWORD || randomBytes(12).toString("base64url");
+  if (!process.env.SEED_ADMIN_PASSWORD) console.log(`Generated admin_gsp password: ${adminPassword}`);
+  if (!process.env.SEED_USER_PASSWORD) console.log(`Generated demo user password: ${userPassword}`);
+  const adminHash = await bcrypt.hash(adminPassword, 10);
+  const userHash = await bcrypt.hash(userPassword, 10);
 
   const admin = await prisma.user.create({
     data: {
       username: "admin_gsp",
       email: "admin@globalscholars.uz",
       passwordHash: adminHash,
-      managedPassword: "admin123",
       givenName: "Javoxir",
       familyName: "Sobirov",
       preferredName: "Sobirov Javoxir",
@@ -117,7 +122,6 @@ async function main() {
       username: "editor_ijsir",
       email: "editor@globalscholars.uz",
       passwordHash: userHash,
-      managedPassword: "user123",
       givenName: "Aziza",
       familyName: "Karimova",
       affiliation: "Tashkent State University",
@@ -131,7 +135,6 @@ async function main() {
       username: "reviewer_1",
       email: "reviewer@globalscholars.uz",
       passwordHash: userHash,
-      managedPassword: "user123",
       givenName: "Dilshod",
       familyName: "Rakhimov",
       affiliation: "Samarkand State University",
@@ -145,7 +148,6 @@ async function main() {
       username: "author_1",
       email: "author1@globalscholars.uz",
       passwordHash: userHash,
-      managedPassword: "user123",
       givenName: "Sardor",
       familyName: "Toshmatov",
       affiliation: "National University of Uzbekistan",

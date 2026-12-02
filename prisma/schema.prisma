@@ -28,7 +28,6 @@ model User {
   username        String   @unique
   email           String   @unique
   passwordHash    String
-  managedPassword String?
   givenName       String
   familyName    String
   preferredName String?

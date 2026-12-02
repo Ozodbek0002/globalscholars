@@ -3,8 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Check,
-  Copy,
   Eye,
   EyeOff,
   KeyRound,
@@ -26,7 +24,6 @@ interface RoleRow {
     email: string;
     givenName: string;
     familyName: string;
-    managedPassword: string | null;
   };
 }
 
@@ -54,11 +51,8 @@ const ROLE_COLORS: Record<string, string> = {
 
 function generateRandomPassword() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-  let out = "";
-  for (let i = 0; i < 8; i++) {
-    out += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return out;
+  const bytes = crypto.getRandomValues(new Uint32Array(12));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
 
 export function JournalUsersClient({
@@ -73,8 +67,6 @@ export function JournalUsersClient({
   const router = useRouter();
   const t = getAdminTranslations(locale);
   const [showAdd, setShowAdd] = useState(false);
-  const [revealedIds, setRevealedIds] = useState<Record<number, boolean>>({});
-  const [copiedId, setCopiedId] = useState<number | null>(null);
   const [error, setError] = useState("");
 
   const [form, setForm] = useState({
@@ -136,7 +128,7 @@ export function JournalUsersClient({
       email: row.user.email,
       givenName: row.user.givenName,
       familyName: row.user.familyName,
-      password: row.user.managedPassword || "",
+      password: "",
       role: row.role,
     });
   }
@@ -172,12 +164,6 @@ export function JournalUsersClient({
     setDeletingRole(false);
     setDeleteRoleTarget(null);
     router.refresh();
-  }
-
-  async function copyPassword(rowId: number, pass: string) {
-    await navigator.clipboard.writeText(pass);
-    setCopiedId(rowId);
-    setTimeout(() => setCopiedId(null), 1500);
   }
 
   const passLabel = locale === "en" ? "Password" : "Parol";
@@ -344,7 +330,6 @@ export function JournalUsersClient({
             <tr>
               <th className="px-4 py-3">{t.name}</th>
               <th className="px-4 py-3">{t.username}</th>
-              <th className="px-4 py-3">{passLabel}</th>
               <th className="px-4 py-3">{t.email}</th>
               <th className="px-4 py-3">{t.role}</th>
               <th className="px-4 py-3 text-right">{t.action}</th>
@@ -352,8 +337,6 @@ export function JournalUsersClient({
           </thead>
           <tbody className="divide-y divide-slate-200">
             {roles.map((r) => {
-              const isRevealed = Boolean(revealedIds[r.id]);
-              const passText = r.user.managedPassword;
               return (
                 <tr key={r.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">
@@ -361,45 +344,6 @@ export function JournalUsersClient({
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-slate-800 whitespace-nowrap">
                     {r.user.username}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    {passText ? (
-                      <div className="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded border border-slate-200">
-                        <span className="font-mono text-xs text-slate-800 min-w-[74px]">
-                          {isRevealed ? passText : "••••••••"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setRevealedIds((prev) => ({ ...prev, [r.id]: !prev[r.id] }))
-                          }
-                          className="text-slate-500 hover:text-[#0f2a57] cursor-pointer"
-                          title={isRevealed ? "Hide" : "Show"}
-                        >
-                          {isRevealed ? (
-                            <EyeOff className="w-3.5 h-3.5" />
-                          ) : (
-                            <Eye className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => copyPassword(r.id, passText)}
-                          className="text-slate-500 hover:text-[#0f2a57] cursor-pointer"
-                          title="Copy"
-                        >
-                          {copiedId === r.id ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-slate-400 italic">
-                        {locale === "en" ? "Not set" : "Kiritilmagan"}
-                      </span>
-                    )}
                   </td>
                   <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{r.user.email}</td>
                   <td className="px-4 py-3 whitespace-nowrap">
@@ -529,7 +473,7 @@ export function JournalUsersClient({
                         type={showEditPass ? "text" : "password"}
                         value={editForm.password}
                         onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
-                        placeholder={locale === "en" ? "New password" : "Yangi parol"}
+                        placeholder={locale === "en" ? "New password (leave empty to keep)" : "Yangi parol (o‘zgarmasa bo‘sh qoldiring)"}
                         className="w-full pl-3 pr-8 py-2 border border-slate-300 rounded text-sm font-mono"
                       />
                       <button

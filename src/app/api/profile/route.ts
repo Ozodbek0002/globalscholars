@@ -23,7 +23,6 @@ export async function PATCH(request: Request) {
     if (body.newPassword && String(body.newPassword).length >= 6) {
       const nextPass = String(body.newPassword);
       updateData.passwordHash = await bcrypt.hash(nextPass, 10);
-      updateData.managedPassword = nextPass;
     }
 
     const updated = await prisma.user.update({
