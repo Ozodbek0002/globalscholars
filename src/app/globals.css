@@ -1,26 +1,65 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-noto-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-navy-900: #0a1d3d;
+  --color-navy-800: #0f2a57;
+  --color-navy-700: #163b7a;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #ffffff;
+  color: #1e293b;
+}
+
+.rich-content h2,
+.rich-content h3,
+.rich-content h4 {
+  color: #0f2a57;
+  font-weight: 700;
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.rich-content h2 {
+  font-size: 1.25rem;
+}
+
+.rich-content h3 {
+  font-size: 1.1rem;
+}
+
+.rich-content p {
+  margin-bottom: 0.65rem;
+  line-height: 1.65;
+}
+
+.rich-content ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.rich-content ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.rich-content li {
+  margin-bottom: 0.3rem;
+  line-height: 1.6;
+}
+
+.rich-content blockquote {
+  border-left: 3px solid #0f2a57;
+  padding-left: 0.9rem;
+  color: #475569;
+  font-style: italic;
+  margin: 0.75rem 0;
+}
+
+.rich-content a {
+  color: #0f2a57;
+  text-decoration: underline;
 }

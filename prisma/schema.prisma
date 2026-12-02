@@ -1,0 +1,219 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model SiteSettings {
+  id                  Int      @id @default(1)
+  siteName            String   @default("GLOBAL SCHOLARS SCIENTIFIC PUBLISHING")
+  redirectJournalSlug String?
+  minPasswordLength   Int      @default(6)
+  contactName         String   @default("Sobirov Javoxir")
+  contactEmail        String   @default("sabirovj75@gmail.com")
+  privacyStatement    String   @default("The names and email addresses entered in this journal site will be used exclusively for the stated purposes of this journal and will not be made available for any other purpose or to any other party.")
+  themeName           String   @default("Gopher Theme")
+  primaryColor        String   @default("#0f2a57")
+  footerHtml          String   @default("Global Scholars Scientific Publishing Portal")
+  customCss           String   @default("")
+  defaultLocale       String   @default("uz")
+  updatedAt           DateTime @updatedAt
+}
+
+model User {
+  id              Int      @id @default(autoincrement())
+  username        String   @unique
+  email           String   @unique
+  passwordHash    String
+  managedPassword String?
+  givenName       String
+  familyName    String
+  preferredName String?
+  affiliation   String?
+  country       String?  @default("UZ")
+  bio           String?
+  orcid         String?
+  isSiteAdmin   Boolean  @default(false)
+  locale        String   @default("uz")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  journalRoles       UserJournalRole[]
+  submissions        Submission[]
+  discussionMessages DiscussionMessage[]
+  tasks              TaskItem[]
+  participations     SubmissionParticipant[]
+}
+
+model Journal {
+  id                Int      @id @default(autoincrement())
+  slug              String   @unique
+  name              String
+  abbreviation      String
+  issn              String?
+  description       String
+  aboutHtml         String
+  guidelinesHtml    String
+  editorialTeamHtml String
+  contactName       String   @default("Sobirov Javoxir")
+  contactEmail      String   @default("sabirovj75@gmail.com")
+  contactPhone      String   @default("+998930901912")
+  contactAddress    String   @default("Tashkent, Uzbekistan")
+  coverColor        String   @default("#0f2a57")
+  themeColor        String   @default("#0f2a57")
+  licenseType       String   @default("CC BY 4.0")
+  copyrightHolder   String   @default("Authors")
+  enableSubmissions Boolean  @default(true)
+  orderIndex        Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  sections    JournalSection[]
+  issues      Issue[]
+  submissions Submission[]
+  roles       UserJournalRole[]
+  tasks       TaskItem[]
+}
+
+model JournalSection {
+  id           Int          @id @default(autoincrement())
+  journalId    Int
+  title        String
+  abbreviation String
+  orderIndex   Int          @default(0)
+  journal      Journal      @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  submissions  Submission[]
+}
+
+model UserJournalRole {
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  journalId Int
+  role      String  // JOURNAL_MANAGER, EDITOR, SECTION_EDITOR, REVIEWER, AUTHOR, READER, COPYEDITOR, LAYOUT_EDITOR
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  journal   Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, journalId, role])
+  @@index([journalId])
+}
+
+model Issue {
+  id          Int          @id @default(autoincrement())
+  journalId   Int
+  volume      Int
+  number      String
+  year        Int
+  title       String?
+  description String?
+  isPublished Boolean      @default(false)
+  isCurrent   Boolean      @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime     @default(now())
+  journal     Journal      @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  submissions Submission[]
+
+  @@index([journalId, isPublished, isCurrent])
+}
+
+model Submission {
+  id             Int       @id @default(autoincrement())
+  journalId      Int
+  sectionId      Int?
+  issueId        Int?
+  submitterId    Int
+  stage          String    @default("SUBMISSION") // SUBMISSION, REVIEW, COPYEDITING, PRODUCTION
+  status         String    @default("QUEUED") // QUEUED, SCHEDULED, PUBLISHED, DECLINED
+  prefix         String?
+  title          String
+  subtitle       String?
+  abstract       String
+  keywords       String?
+  language       String    @default("uz")
+  authorsJson    String    // JSON array of { name, affiliation, email, orcid }
+  referencesText String?
+  pages          String?
+  pdfUrl         String?
+  pdfFileName    String?
+  abstractViews  Int       @default(0)
+  fileViews      Int       @default(0)
+  submittedAt    DateTime  @default(now())
+  publishedAt    DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  journal      Journal                 @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  section      JournalSection?         @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  issue        Issue?                  @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  submitter    User                    @relation(fields: [submitterId], references: [id], onDelete: Cascade)
+  files        SubmissionFile[]
+  discussions  Discussion[]
+  participants SubmissionParticipant[]
+
+  @@index([journalId, status])
+  @@index([journalId, stage])
+  @@index([status, publishedAt])
+  @@index([issueId])
+}
+
+model SubmissionParticipant {
+  id           Int        @id @default(autoincrement())
+  submissionId Int
+  userId       Int
+  role         String     // EDITOR, REVIEWER, AUTHOR, COPYEDITOR, LAYOUT_EDITOR
+  assignedAt   DateTime   @default(now())
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, userId, role])
+}
+
+model SubmissionFile {
+  id           Int        @id @default(autoincrement())
+  submissionId Int
+  fileName     String
+  fileUrl      String
+  fileSize     Int        @default(0)
+  stage        String     @default("SUBMISSION")
+  fileType     String     @default("MANUSCRIPT") // MANUSCRIPT, REVIEW, COPYEDIT, PRODUCTION, GALLEY
+  uploadedBy   String
+  uploadedAt   DateTime   @default(now())
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+model Discussion {
+  id           Int                 @id @default(autoincrement())
+  submissionId Int
+  stage        String              @default("SUBMISSION")
+  subject      String
+  isClosed     Boolean             @default(false)
+  createdAt    DateTime            @default(now())
+  submission   Submission          @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  messages     DiscussionMessage[]
+}
+
+model DiscussionMessage {
+  id           Int        @id @default(autoincrement())
+  discussionId Int
+  userId       Int
+  content      String
+  createdAt    DateTime   @default(now())
+  discussion   Discussion @relation(fields: [discussionId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TaskItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  journalId Int?
+  title     String
+  message   String
+  linkUrl   String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  journal   Journal? @relation(fields: [journalId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead])
+}
